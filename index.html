@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Een woord per dag</title>
-<meta name="claude:search" content="A one-screen Dutch word of the day app. Each day it shows a single Dutch word in huge chunky block letters, with its English translation and one example sentence in both languages. Tap to hear it spoken. The bright poster colours change daily and a new word appears at midnight. Also known as a Dutch vocabulary card or daily word calendar.">
+<meta name="claude:search" content="A one-screen Dutch word of the day app. Each day it shows a single Dutch word in huge chunky block letters, with its English translation and one example sentence in both languages. Tap to hear it spoken, or use the arrows or a swipe to skip to the next or previous word. The bright poster colours change daily and a new word appears at midnight. Also known as a Dutch vocabulary card or daily word calendar.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Titan+One&display=swap">
 <style>
@@ -10,10 +10,13 @@
 html,body{height:100%}
 body{margin:0;color-scheme:light;background:var(--foot);color:var(--on);font:17px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip}
 #app{min-height:100%;display:flex;flex-direction:column}
-#stage{flex:1 0 300px;display:flex;flex-direction:column;background:var(--bg);color:var(--side);padding:calc(16px + env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) 20px max(18px,env(safe-area-inset-left,0px))}
-#date{font-weight:700;margin:0}
+#stage{touch-action:pan-y;flex:1 0 300px;display:flex;flex-direction:column;background:var(--bg);color:var(--side);padding:calc(16px + env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) 20px max(18px,env(safe-area-inset-left,0px))}
+#top{display:flex;align-items:center;gap:8px;min-height:44px}
+#date{font-weight:700;margin:0;flex:1}
+#top button{background:var(--side);color:var(--face);padding:8px 14px}#top .arrow{width:44px;padding:10px}#top svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}
 #box{flex:1;position:relative}
-#big{position:absolute;inset:0;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:"Titan One",Rubik,"Arial Black",sans-serif;font-weight:400;line-height:.86;color:var(--face);white-space:nowrap;user-select:none;-webkit-user-select:none}
+#big{pointer-events:none;position:absolute;inset:0;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:"Titan One",Rubik,"Arial Black",sans-serif;font-weight:400;line-height:.86;color:var(--face);white-space:nowrap;user-select:none;-webkit-user-select:none}
 #big i{font-style:normal;display:inline-block;transform:rotate(var(--r));text-shadow:.012em .012em var(--side),.024em .024em var(--side),.036em .036em var(--side),.048em .048em var(--side),.06em .06em var(--side),.072em .072em var(--side)}
 #foot{padding:22px max(20px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px))}
 #foot>div{max-width:760px;margin:auto}
@@ -27,7 +30,7 @@ button{min-height:44px;padding:8px 20px;border:0;border-radius:22px;background:v
 #note:not(:empty){padding-top:12px}
 </style></head><body>
 <main id="app">
- <section id="stage"><p id="date"></p><div id="box"><h1 id="big" lang="nl"></h1></div></section>
+ <section id="stage"><div id="top"><p id="date" aria-live="polite"></p><button id="now" type="button" hidden>Today</button><button id="prev" class="arrow" type="button" aria-label="Previous word"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L7 12L15 20"/></svg></button><button id="next" class="arrow" type="button" aria-label="Next word"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L17 12L9 20"/></svg></button></div><div id="box"><h1 id="big" lang="nl"></h1></div></section>
  <section id="foot"><div>
   <div id="row"><p id="word" lang="nl"></p><button id="hear" type="button">Hear it</button></div>
   <p id="en"></p><p id="nl" lang="nl"></p><p id="ex"></p><p id="note" role="status"></p>
@@ -144,7 +147,7 @@ const COL=[['#ff6b1a','#fff6e0','#14307d','#14307d','#fff'],['#1f55d6','#ffd426'
 const $=i=>document.getElementById(i);
 const dayNo=()=>{const d=new Date();return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2027,0,1))/864e5)};
 const mod=(a,n)=>(a%n+n)%n,pen=document.createElement('canvas').getContext('2d');
-let day,w,full;
+let day,w,full,off=0; // off: days skipped away from today
 // Try every way of stacking the syllables and keep the one that gives the biggest letters.
 function fit(){
  const s=w[0].toUpperCase().split('-'),W=$('box').clientWidth,H=$('box').clientHeight;if(!W||!H)return;
@@ -155,16 +158,21 @@ function fit(){
  let n=0;$('big').style.fontSize=best.z+'px';$('big').style.transform=`scaleY(${Math.max(1,Math.min(1.9,H*.94/(best.r.length*.86*best.z)))})`;
  $('big').innerHTML=best.r.map(t=>'<div aria-hidden="true">'+[...t].map(c=>`<i style="--r:${[-3,2,-1,3,-2][n++%5]}deg">${c}</i>`).join('')+'</div>').join('')}
 function show(){
- day=dayNo();w=WORDS[mod(day,WORDS.length)];const t=w[0].replace(/-/g,'');full=(w[1]?w[1]+' ':'')+t;
- const c=COL[mod(day,COL.length)];['--bg','--face','--side','--foot','--on'].forEach((k,i)=>document.documentElement.style.setProperty(k,c[i]));
- $('date').style.color=c[0]==='#1f55d6'?'#fff':'';$('date').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
- $('big').setAttribute('aria-label',t);$('word').textContent=full;$('en').textContent=w[2];$('nl').textContent=w[3];$('ex').textContent=w[4];$('note').textContent='';fit()}
+ day=dayNo();const n=day+off,at=new Date();at.setHours(12);at.setDate(at.getDate()+off);w=WORDS[mod(n,WORDS.length)];const t=w[0].replace(/-/g,'');full=(w[1]?w[1]+' ':'')+t;
+ const c=COL[mod(n,COL.length)];['--bg','--face','--side','--foot','--on'].forEach((k,i)=>document.documentElement.style.setProperty(k,c[i]));
+ $('date').style.color=c[0]==='#1f55d6'?'#fff':'';$('date').textContent=at.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'long'});
+ $('now').hidden=!off;$('big').setAttribute('aria-label',t);$('word').textContent=full;$('en').textContent=w[2];$('nl').textContent=w[3];$('ex').textContent=w[4];$('note').textContent='';fit()}
 const synth=window.speechSynthesis;synth?.getVoices();let keep;
 $('hear').addEventListener('click',()=>{
  const none=()=>$('note').textContent='No Dutch voice found. Add one in your phone’s speech settings.';$('note').textContent='';
  if(!synth)return none();const all=synth.getVoices(),v=all.find(v=>/^nl[-_]NL/i.test(v.lang))||all.find(v=>/^nl/i.test(v.lang));if(all.length&&!v)return none();
  synth.cancel();for(const t of[full,w[3]]){const u=keep=new SpeechSynthesisUtterance(t);u.lang='nl-NL';if(v)u.voice=v;u.rate=.85;synth.speak(u)}});
-const tick=()=>{if(day!==dayNo())show()};
+const skip=k=>{synth?.cancel();off=k?off+k:0;show()};
+$('prev').addEventListener('click',()=>skip(-1));$('next').addEventListener('click',()=>skip(1));$('now').addEventListener('click',()=>{skip(0);$('next').focus({preventScroll:true})});
+addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;if(e.key==='ArrowLeft')skip(-1);if(e.key==='ArrowRight')skip(1)});
+let from=null;$('stage').addEventListener('touchstart',e=>{from=e.touches.length===1?e.touches[0]:null},{passive:true});
+$('stage').addEventListener('touchend',e=>{if(!from)return;const t=e.changedTouches[0],x=t.clientX-from.clientX,y=t.clientY-from.clientY;from=null;if(Math.abs(x)>50&&Math.abs(x)>2*Math.abs(y))skip(x<0?1:-1)},{passive:true});
+const tick=()=>{if(day!==dayNo()){off=0;show()}};
 document.addEventListener('visibilitychange',tick);setInterval(tick,30000);
 show();const ro=new ResizeObserver(fit);ro.observe($('box'));
 document.fonts?.load('100px "Titan One"').then(fit).catch(()=>{});
