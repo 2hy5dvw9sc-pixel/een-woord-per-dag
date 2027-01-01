@@ -3,7 +3,7 @@
 One Dutch word a day, in big chunky letters, with its English translation and one example sentence.
 
 - A new word and colour scheme at midnight
-- 104 words before any repeat
+- 365 words, a full year before any repeat
 - Arrows or a swipe skip to the next or previous word
 - "Hear it" reads the word aloud, if the device has a Dutch voice
 
