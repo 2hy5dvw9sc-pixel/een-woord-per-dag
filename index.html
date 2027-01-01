@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Een woord per dag</title>
+<meta name="claude:search" content="A one-screen Dutch word of the day app. Each day it shows a single Dutch word in huge chunky block letters, with its English translation and one example sentence in both languages. Tap to hear it spoken. The bright poster colours change daily and a new word appears at midnight. Also known as a Dutch vocabulary card or daily word calendar.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Titan+One&display=swap">
+<style>
+:root{--bg:#ff6b1a;--face:#fff6e0;--side:#14307d;--foot:#14307d;--on:#fff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:light;background:var(--foot);color:var(--on);font:17px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip}
+#app{min-height:100%;display:flex;flex-direction:column}
+#stage{flex:1 0 300px;display:flex;flex-direction:column;background:var(--bg);color:var(--side);padding:calc(16px + env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) 20px max(18px,env(safe-area-inset-left,0px))}
+#date{font-weight:700;margin:0}
+#box{flex:1;position:relative}
+#big{position:absolute;inset:0;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:"Titan One",Rubik,"Arial Black",sans-serif;font-weight:400;line-height:.86;color:var(--face);white-space:nowrap;user-select:none;-webkit-user-select:none}
+#big i{font-style:normal;display:inline-block;transform:rotate(var(--r));text-shadow:.012em .012em var(--side),.024em .024em var(--side),.036em .036em var(--side),.048em .048em var(--side),.06em .06em var(--side),.072em .072em var(--side)}
+#foot{padding:22px max(20px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px))}
+#foot>div{max-width:760px;margin:auto}
+#foot p{margin:0}
+#en{font:400 clamp(30px,8.5vw,48px)/1.08 "Titan One",Rubik,sans-serif;text-wrap:balance}
+#row{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:8px}
+#word{font-size:21px;font-weight:700}
+#nl{font-size:20px;font-weight:500;padding-top:16px}
+button{min-height:44px;padding:8px 20px;border:0;border-radius:22px;background:var(--on);color:var(--foot);font:700 16px/1.2 Rubik,system-ui,sans-serif;cursor:pointer;flex:none}
+:focus-visible{outline:3px solid var(--on);outline-offset:3px}
+#note:not(:empty){padding-top:12px}
+</style></head><body>
+<main id="app">
+ <section id="stage"><p id="date"></p><div id="box"><h1 id="big" lang="nl"></h1></div></section>
+ <section id="foot"><div>
+  <div id="row"><p id="word" lang="nl"></p><button id="hear" type="button">Hear it</button></div>
+  <p id="en"></p><p id="nl" lang="nl"></p><p id="ex"></p><p id="note" role="status"></p>
+ </div></section>
+</main>
+<script>
+{
+// syllables | article | English | example | its translation. Only add at the end, so the daily order holds.
+const WORDS=`ge-zel-lig||cosy, sociable|Het was gisteren heel gezellig.|It was very cosy yesterday.
+fiets|de|bicycle|Mijn fiets staat bij het station.|My bike is at the station.
+vlin-der|de|butterfly|Er zit een vlinder op de bloem.|There is a butterfly on the flower.
+lek-ker||tasty, nice|De soep is erg lekker.|The soup is very tasty.
+pan-nen-koek|de|pancake|Ik wil een pannenkoek met stroop.|I want a pancake with syrup.
+uit-waai-en||to get some fresh air in the wind|Wij gaan uitwaaien op het strand.|We are going to get some fresh air on the beach.
+zon|de|sun|De zon schijnt vandaag.|The sun is shining today.
+bo-ter-ham|de|slice of bread, sandwich|Ik eet een boterham met kaas.|I am eating a cheese sandwich.
+hand-schoen|de|glove|Ik ben een handschoen kwijt.|I have lost a glove.
+mis-schien||perhaps|Misschien gaat het straks regenen.|Perhaps it will rain later.
+gracht|de|city canal|We varen door de gracht.|We are sailing along the canal.
+blij||happy, glad|Ik ben blij dat je er bent.|I am glad you are here.
+schild-pad|de|tortoise, turtle|De schildpad loopt heel langzaam.|The tortoise walks very slowly.
+sleu-tel|de|key|Ik ben mijn sleutel kwijt.|I have lost my key.
+ijs|het|ice, ice cream|Ik neem ijs als toetje.|I am having ice cream for dessert.
+ver-ge-ten||to forget|Ik ben je naam vergeten.|I have forgotten your name.
+mo-len|de|windmill|De oude molen draait nog steeds.|The old windmill still turns.
+nieuws-gie-rig||curious|Ik ben nieuwsgierig naar je verhaal.|I am curious about your story.
+brood|het|bread|Het brood is nog warm.|The bread is still warm.
+uit-zicht|het|view|Het uitzicht over de stad is prachtig.|The view over the city is magnificent.
+wan-de-len||to go for a walk|Zullen we in het bos wandelen?|Shall we go for a walk in the woods?
+trui|de|jumper|Die trui staat je goed.|That jumper suits you.
+re-gen|de|rain|Door de regen zijn we nat geworden.|We got wet because of the rain.
+ei-gen-lijk||actually|Eigenlijk heb ik geen tijd.|Actually, I don't have time.
+maan|de|moon|De maan is vol vannacht.|The moon is full tonight.
+stroop-wa-fel|de|syrup waffle|Wil je een stroopwafel bij de koffie?|Would you like a syrup waffle with your coffee?
+buur-man|de|male neighbour|De buurman geeft de planten water.|The neighbour is watering the plants.
+moe||tired|Ik ben moe en ga naar bed.|I am tired and going to bed.
+kaas|de|cheese|Oude kaas heeft veel smaak.|Mature cheese has a lot of flavour.
+ge-nie-ten||to enjoy|Ik geniet van de zon.|I am enjoying the sun.
+huis|het|house|Hun huis heeft een grote tuin.|Their house has a big garden.
+si-naas-ap-pel|de|orange (the fruit)|Ik pers elke ochtend een sinaasappel.|I squeeze an orange every morning.
+af-spraak|de|appointment, agreement|Ik heb een afspraak bij de tandarts.|I have an appointment at the dentist.
+schaat-sen||to ice-skate|In de winter gaan we schaatsen.|In winter we go ice-skating.
+druk||busy|Het is druk op de weg.|It is busy on the road.
+keu-ken|de|kitchen|De keuken is net nieuw.|The kitchen is brand new.
+tulp|de|tulip|Zij geeft mij een rode tulp.|She gives me a red tulip.
+ver-hui-zen||to move house|Volgende maand gaan we verhuizen.|We are moving house next month.
+weer|het|weather|Het weer wordt morgen beter.|The weather will be better tomorrow.
+pa-ra-plu|de|umbrella|Vergeet je paraplu niet.|Don't forget your umbrella.
+bor-rel|de|drinks with friends or colleagues|Kom je vrijdag naar de borrel?|Are you coming for drinks on Friday?
+la-chen||to laugh|We moesten hard lachen.|We couldn't help laughing out loud.
+win-kel|de|shop|De winkel is om zes uur dicht.|The shop closes at six.
+vroe-ger||in the past|Vroeger was hier een school.|There used to be a school here.
+zee|de|sea|De zee is vandaag heel wild.|The sea is very rough today.
+aard-ap-pel|de|potato|De aardappel is nog niet gaar.|The potato isn't cooked yet.
+zui-nig||thrifty, economical|Deze auto is heel zuinig.|This car is very economical.
+feest|het|party|Het feest begint om acht uur.|The party starts at eight.
+ver-liefd||in love|Hij is verliefd op zijn buurvrouw.|He is in love with his neighbour.
+pro-be-ren||to try|Ik probeer elke dag te oefenen.|I try to practise every day.
+hond|de|dog|De hond slaapt op de bank.|The dog is sleeping on the sofa.
+ge-luk|het|luck, happiness|Je hebt veel geluk gehad.|You were very lucky.
+zie-ken-huis|het|hospital|Mijn zus werkt in het ziekenhuis.|My sister works at the hospital.
+op-schie-ten||to hurry up|We moeten opschieten, de bus komt.|We have to hurry, the bus is coming.
+brug|de|bridge|De brug staat open.|The bridge is open.
+col-le-ga|de|colleague|Mijn collega is vandaag vrij.|My colleague has the day off.
+schoon||clean|De ramen zijn weer schoon.|The windows are clean again.
+ap-pel-taart|de|apple pie|Oma bakt de beste appeltaart.|Grandma bakes the best apple pie.
+me-teen||immediately|Ik kom meteen naar je toe.|I am coming to you right away.
+strand|het|beach|We lopen langs het strand.|We are walking along the beach.
+uit-no-di-gen||to invite|Ik wil je uitnodigen voor het eten.|I want to invite you for dinner.
+dorst|de|thirst|Ik heb dorst.|I am thirsty.
+nieuws|het|news|Heb je het nieuws al gehoord?|Have you heard the news yet?
+herfst|de|autumn|In de herfst vallen de bladeren.|The leaves fall in autumn.
+trots||proud|Ik ben trots op je.|I am proud of you.
+vriend|de|friend, boyfriend|Hij is een goede vriend van mij.|He is a good friend of mine.
+spa-ren||to save up|We sparen voor een vakantie.|We are saving for a holiday.
+dijk|de|dyke|We fietsen over de dijk.|We are cycling along the dyke.
+zwem-men||to swim|Kun jij goed zwemmen?|Can you swim well?
+he-laas||unfortunately|Helaas is alles uitverkocht.|Unfortunately everything is sold out.
+ge-voel|het|feeling|Ik heb er een goed gevoel over.|I have a good feeling about it.
+boek|het|book|Ik lees een spannend boek.|I am reading an exciting book.
+rui-len||to exchange, swap|Kan ik deze schoenen ruilen?|Can I exchange these shoes?
+len-te|de|spring (the season)|In de lente bloeien de tulpen.|The tulips bloom in spring.
+rus-tig||calm, quiet|Het is hier lekker rustig.|It is nice and quiet here.
+er-va-ring|de|experience|Dat was een bijzondere ervaring.|That was a special experience.
+kat|de|cat|De kat zit voor het raam.|The cat is sitting by the window.
+be-slis-sen||to decide|Jij mag beslissen waar we eten.|You may decide where we eat.
+ge-woon-te|de|habit, custom|Koffie drinken is een vaste gewoonte.|Drinking coffee is a fixed habit.
+ster|de|star|Ik zie een heldere ster.|I can see a bright star.
+voor-zich-tig||careful|Wees voorzichtig op de trap.|Be careful on the stairs.
+ge-meen-te|de|council, municipality|Ik heb een brief van de gemeente gekregen.|I got a letter from the council.
+dro-men||to dream|Ik droom vaak over de zee.|I often dream about the sea.
+slim||clever|Dat is een slimme oplossing.|That is a clever solution.
+ont-dek-ken||to discover|We hebben een leuk café ontdekt.|We discovered a nice café.
+boot|de|boat|De boot vertrekt om tien uur.|The boat leaves at ten o'clock.
+ver-schil|het|difference|Ik zie het verschil niet.|I don't see the difference.
+hon-ger|de|hunger|Heb je honger?|Are you hungry?
+vrij-heid|de|freedom|Vrijheid is niet vanzelfsprekend.|Freedom can't be taken for granted.
+af-was-sen||to do the washing-up|Wie gaat er vanavond afwassen?|Who is washing up tonight?
+te-gel|de|tile|Er hangt een blauwe tegel aan de muur.|A blue tile is hanging on the wall.
+klok|de|clock|De klok loopt vijf minuten achter.|The clock is five minutes slow.
+be-leefd||polite|Ze gaf een beleefd antwoord.|She gave a polite answer.
+doel|het|goal|Mijn doel is vloeiend spreken.|My goal is to speak fluently.
+wach-ten||to wait|Ik wacht al een uur op je.|I have been waiting for you for an hour.
+zo-mer|de|summer|In de zomer eten we buiten.|In summer we eat outside.
+toe-komst|de|future|Niemand kent de toekomst.|Nobody knows the future.
+on-mis-baar||indispensable|Jouw hulp is onmisbaar.|Your help is indispensable.
+sfeer|de|atmosphere|Er hangt hier een fijne sfeer.|There is a nice atmosphere here.
+ge-heim|het|secret|Kun jij een geheim bewaren?|Can you keep a secret?
+aan-ra-den||to recommend|Ik kan je dit boek aanraden.|I can recommend this book to you.
+sla-pen||to sleep|De baby slaapt eindelijk.|The baby is finally asleep.
+eer-lijk||honest, fair|Geef eens een eerlijk antwoord.|Give an honest answer for once.`.split('\n').map(l=>l.split('|'));
+// ground, letters, letter sides, lower field, its text
+const COL=[['#ff6b1a','#fff6e0','#14307d','#14307d','#fff'],['#1f55d6','#ffd426','#0a1f5c','#ffd426','#0a1f5c'],['#ffc91f','#e3262e','#5c0a1c','#e3262e','#fff'],['#ff9ec4','#c4123f','#4d0620','#4d0620','#ffe3ee'],['#6cc5f2','#fff','#0d3b7a','#ff6b1a','#2a0e00']];
+const $=i=>document.getElementById(i);
+const dayNo=()=>{const d=new Date();return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2027,0,1))/864e5)};
+const mod=(a,n)=>(a%n+n)%n,pen=document.createElement('canvas').getContext('2d');
+let day,w,full;
+// Try every way of stacking the syllables and keep the one that gives the biggest letters.
+function fit(){
+ const s=w[0].toUpperCase().split('-'),W=$('box').clientWidth,H=$('box').clientHeight;if(!W||!H)return;
+ pen.font='100px '+getComputedStyle($('big')).fontFamily;
+ const wide=t=>[...t].reduce((a,c)=>a+pen.measureText(c).width,0);let best={z:0};
+ for(let m=0;m<1<<s.length-1;m++){const r=[s[0]];for(let i=1;i<s.length;i++)m>>i-1&1?r.push(s[i]):r[r.length-1]+=s[i];
+  const z=Math.min(W*.95/Math.max(...r.map(wide))*100,H*.94/(r.length*.86));if(z>best.z)best={z,r}}
+ let n=0;$('big').style.fontSize=best.z+'px';$('big').style.transform=`scaleY(${Math.max(1,Math.min(1.9,H*.94/(best.r.length*.86*best.z)))})`;
+ $('big').innerHTML=best.r.map(t=>'<div aria-hidden="true">'+[...t].map(c=>`<i style="--r:${[-3,2,-1,3,-2][n++%5]}deg">${c}</i>`).join('')+'</div>').join('')}
+function show(){
+ day=dayNo();w=WORDS[mod(day,WORDS.length)];const t=w[0].replace(/-/g,'');full=(w[1]?w[1]+' ':'')+t;
+ const c=COL[mod(day,COL.length)];['--bg','--face','--side','--foot','--on'].forEach((k,i)=>document.documentElement.style.setProperty(k,c[i]));
+ $('date').style.color=c[0]==='#1f55d6'?'#fff':'';$('date').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+ $('big').setAttribute('aria-label',t);$('word').textContent=full;$('en').textContent=w[2];$('nl').textContent=w[3];$('ex').textContent=w[4];$('note').textContent='';fit()}
+const synth=window.speechSynthesis;synth?.getVoices();let keep;
+$('hear').addEventListener('click',()=>{
+ const none=()=>$('note').textContent='No Dutch voice found. Add one in your phone’s speech settings.';$('note').textContent='';
+ if(!synth)return none();const all=synth.getVoices(),v=all.find(v=>/^nl[-_]NL/i.test(v.lang))||all.find(v=>/^nl/i.test(v.lang));if(all.length&&!v)return none();
+ synth.cancel();for(const t of[full,w[3]]){const u=keep=new SpeechSynthesisUtterance(t);u.lang='nl-NL';if(v)u.voice=v;u.rate=.85;synth.speak(u)}});
+const tick=()=>{if(day!==dayNo())show()};
+document.addEventListener('visibilitychange',tick);setInterval(tick,30000);
+show();const ro=new ResizeObserver(fit);ro.observe($('box'));
+document.fonts?.load('100px "Titan One"').then(fit).catch(()=>{});
+}
+</script>
+</body></html>
