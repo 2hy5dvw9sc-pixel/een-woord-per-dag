@@ -48,6 +48,7 @@ button{min-height:44px;padding:8px 20px;border:0;border-radius:22px;background:v
 const LANG={nl:['Dutch','nl-NL'],it:['Italian','it-IT'],fr:['French','fr-FR'],de:['German','de-DE']};
 const LISTS=Object.fromEntries(Object.keys(LANG).map(k=>[k,window.WORDS[k].split('\n').map(l=>l.split('|'))]));
 const curl=t=>t.replace(/'/g,'’');
+const plain=t=>curl(t.replace(/-/g,'').replace('=','-'));
 // ground, letters, letter sides, lower field, its text
 const COL=[['#ff6b1a','#fff6e0','#14307d','#14307d','#fff'],['#1f55d6','#ffd426','#0a1f5c','#ffd426','#0a1f5c'],['#ffc91f','#e3262e','#5c0a1c','#e3262e','#fff'],['#ff9ec4','#c4123f','#4d0620','#4d0620','#ffe3ee'],['#6cc5f2','#fff','#0d3b7a','#ff6b1a','#2a0e00']];
 const $=i=>document.getElementById(i);
@@ -55,17 +56,15 @@ const dayNo=()=>{const d=new Date();return Math.round((Date.UTC(d.getFullYear(),
 const mod=(a,n)=>(a%n+n)%n,pen=document.createElement('canvas').getContext('2d');
 let day,w,full,off=0,lang='nl';try{const k=localStorage.getItem('woord-lang');if(LANG[k])lang=k}catch{}
 let WORDS=LISTS[lang]; // off: days skipped away from today
-// Try every way of stacking the syllables and keep the one that gives the biggest letters.
+// One line, as wide as the screen allows, then stretched taller to keep the letters chunky.
 function fit(){
- const s=curl(w[0]).toUpperCase().split('-').map(t=>t.replace('=','-')),lh=/[À-ÖØ-Þ]/.test(s.join(''))?1.06:.86,W=$('box').clientWidth,H=$('box').clientHeight;if(!W||!H)return;
+ const t=plain(w[0]).toUpperCase(),W=$('box').clientWidth,H=$('box').clientHeight;if(!W||!H)return;
  pen.font='100px '+getComputedStyle($('big')).fontFamily;
- const wide=t=>[...t].reduce((a,c)=>a+pen.measureText(c).width,0);let best={z:0};
- for(let m=0;m<1<<s.length-1;m++){const r=[s[0]];for(let i=1;i<s.length;i++)m>>i-1&1?r.push(s[i]):r[r.length-1]+=s[i];
-  const z=Math.min(W*.95/Math.max(...r.map(wide))*100,H*.94/(r.length*lh));if(z>best.z)best={z,r}}
- let n=0;$('big').style.fontSize=best.z+'px';$('big').style.lineHeight=lh;$('big').style.transform=`scaleY(${Math.max(1,Math.min(1.9,H*.94/(best.r.length*lh*best.z)))})`;
- $('big').innerHTML=best.r.map(t=>'<div aria-hidden="true">'+[...t].map(c=>`<i style="--r:${[-3,2,-1,3,-2][n++%5]}deg">${c}</i>`).join('')+'</div>').join('')}
+ const wide=[...t].reduce((a,c)=>a+pen.measureText(c).width,0),lh=/[À-ÖØ-Þ]/.test(t)?1.06:.86,z=Math.min(W*.95/wide*100,H*.94/lh);
+ $('big').style.fontSize=z+'px';$('big').style.lineHeight=lh;$('big').style.transform=`scaleY(${Math.max(1,Math.min(1.5,H*.94/(lh*z)))})`;
+ $('big').innerHTML='<div aria-hidden="true">'+[...t].map((c,n)=>`<i style="--r:${[-3,2,-1,3,-2][n%5]}deg">${c}</i>`).join('')+'</div>'}
 function show(){
- day=dayNo();const n=day+off,at=new Date();at.setHours(12);at.setDate(at.getDate()+off);w=WORDS[mod(n,WORDS.length)];const t=curl(w[0].replace(/-/g,'').replace('=','-')),el=/^l'(.)/.exec(w[1]);full=el?'l’'+t:(w[1]?w[1]+' ':'')+t;$('sex').textContent=el?(el[1]==='m'?'(masculine)':'(feminine)'):'';
+ day=dayNo();const n=day+off,at=new Date();at.setHours(12);at.setDate(at.getDate()+off);w=WORDS[mod(n,WORDS.length)];const t=plain(w[0]),el=/^l'(.)/.exec(w[1]);full=el?'l’'+t:(w[1]?w[1]+' ':'')+t;$('sex').textContent=el?(el[1]==='m'?'(masculine)':'(feminine)'):'';
  const c=COL[mod(n,COL.length)];['--bg','--face','--side','--foot','--on'].forEach((k,i)=>document.documentElement.style.setProperty(k,c[i]));
  document.documentElement.style.setProperty('--btn',c[0]==='#1f55d6'?c[1]:c[0]);document.documentElement.style.setProperty('--top',c[0]==='#1f55d6'?'#fff':c[2]);for(const b of $('langs').children)b.setAttribute('aria-pressed',b.dataset.k===lang);for(const i of['big','word','nl'])$(i).lang=lang;$('date').textContent=at.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'long'});
  $('now').hidden=!off;$('big').setAttribute('aria-label',t);$('word').textContent=full;$('en').textContent=w[2];$('nl').textContent=curl(w[3]);$('ex').textContent=w[4];$('note').textContent='';fit()}
