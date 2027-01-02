@@ -1,10 +1,11 @@
 # Een woord per dag
 
-One Dutch word a day, in big chunky letters, with its English translation and one example sentence.
+One word a day in Dutch, Italian, French or German, in big chunky letters, with its English translation and one example sentence.
 
+- Pick a language at the top; the app remembers it
 - A new word and colour scheme at midnight
-- 365 words, a full year before any repeat
+- 365 words in each language, a full year before any repeat
 - Arrows or a swipe skip to the next or previous word
-- "Hear it" reads the word aloud, if the device has a Dutch voice
+- "Hear it" reads the word aloud, if the device has a voice for that language
 
-It is a single file: open `index.html` in a browser. To add words, append lines to the `WORDS` list in that file.
+Open `index.html` in a browser. The words are in `words-nl.js`, `words-it.js`, `words-fr.js` and `words-de.js`, one line per day.
